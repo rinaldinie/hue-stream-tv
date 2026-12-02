@@ -70,7 +70,7 @@ class SetupViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectBridge(bridge: HueBridge) {
         viewModelScope.launch {
-            auth.pairWithBridge(bridge.ip, bridge.id).collect { state ->
+            auth.pairWithBridge(bridge.ip, bridge.id, requireHttps = bridge.supportsHttps).collect { state ->
                 when (state) {
                     is PairingState.WaitingForButton -> {
                         _step.value = SetupStep.Pairing(bridge, state.secondsLeft)

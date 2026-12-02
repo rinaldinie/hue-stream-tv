@@ -4,7 +4,8 @@ data class HueBridge(
     val id: String,
     val ip: String,
     val name: String = "Philips Hue Bridge",
-    val modelId: String? = null
+    val modelId: String? = null,
+    val supportsHttps: Boolean = false
 )
 
 data class HueCredentials(

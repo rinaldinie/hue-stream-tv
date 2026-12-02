@@ -153,9 +153,28 @@ class HueDiscovery(private val context: Context) {
     }
 
     suspend fun verifyBridge(ip: String): HueBridge? = withContext(Dispatchers.IO) {
+        var supportsHttps = false
+        var jsonStr: String? = null
+
         try {
-            val jsonStr = HueHttpClient.executeGetWithFallback(ip, "/api/config", connectTimeout = 2500, readTimeout = 2500)
+            jsonStr = HueHttpClient.executeGet("https://$ip/api/config", connectTimeout = 2500, readTimeout = 2500)
             if (jsonStr != null) {
+                supportsHttps = true
+            }
+        } catch (e: Exception) {
+            Log.d(TAG, "HTTPS verification failed for $ip (${e.message}), trying HTTP fallback")
+        }
+
+        if (jsonStr == null) {
+            try {
+                jsonStr = HueHttpClient.executeGet("http://$ip/api/config", connectTimeout = 2500, readTimeout = 2500)
+            } catch (e: Exception) {
+                Log.d(TAG, "Bridge verification failed for $ip: ${e.message}")
+            }
+        }
+
+        if (jsonStr != null) {
+            try {
                 val json = org.json.JSONObject(jsonStr)
                 val bridgeId = json.optString("bridgeid", "")
                 val name = json.optString("name", "Philips Hue Bridge")
@@ -164,11 +183,12 @@ class HueDiscovery(private val context: Context) {
                     id = bridgeId,
                     ip = ip,
                     name = name,
-                    modelId = modelId
+                    modelId = modelId,
+                    supportsHttps = supportsHttps
                 )
+            } catch (e: Exception) {
+                Log.d(TAG, "Bridge config parse failed for $ip: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.d(TAG, "Bridge verification failed for $ip: ${e.message}")
         }
         null
     }

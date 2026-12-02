@@ -15,14 +15,19 @@ import org.openhue.streamtv.hue.network.HueHttpClient
 class HueAuth {
     private val TAG = "HueAuth"
 
-    fun pairWithBridge(bridgeIp: String, bridgeId: String, timeoutSeconds: Int = 30): Flow<PairingState> = flow {
+    fun pairWithBridge(
+        bridgeIp: String,
+        bridgeId: String,
+        requireHttps: Boolean = false,
+        timeoutSeconds: Int = 30
+    ): Flow<PairingState> = flow {
         emit(PairingState.WaitingForButton(timeoutSeconds))
 
         var secondsRemaining = timeoutSeconds
         var pairedCredentials: HueCredentials? = null
 
         while (secondsRemaining > 0 && pairedCredentials == null) {
-            val response = sendPairRequest(bridgeIp)
+            val response = sendPairRequest(bridgeIp, requireHttps)
 
             if (response != null) {
                 if (response.has("success")) {
@@ -61,20 +66,29 @@ class HueAuth {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun sendPairRequest(bridgeIp: String): JSONObject? {
+    private fun sendPairRequest(bridgeIp: String, requireHttps: Boolean): JSONObject? {
         try {
             val payload = JSONObject().apply {
                 put("devicetype", "HueStreamTV#AndroidTV")
                 put("generateclientkey", true)
             }
 
-            val jsonStr = HueHttpClient.executePostWithFallback(
-                bridgeIp = bridgeIp,
-                path = "/api",
-                payload = payload.toString(),
-                connectTimeout = 2000,
-                readTimeout = 2000
-            )
+            val jsonStr = if (requireHttps) {
+                HueHttpClient.executePost(
+                    urlStr = "https://$bridgeIp/api",
+                    payload = payload.toString(),
+                    connectTimeout = 2000,
+                    readTimeout = 2000
+                )
+            } else {
+                HueHttpClient.executePostWithFallback(
+                    bridgeIp = bridgeIp,
+                    path = "/api",
+                    payload = payload.toString(),
+                    connectTimeout = 2000,
+                    readTimeout = 2000
+                )
+            }
 
             if (jsonStr != null) {
                 val jsonArray = JSONArray(jsonStr)
