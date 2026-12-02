@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.openhue.streamtv.hue.network.HueHttpClient
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,6 +151,10 @@ fun MainScreen(
                     ) {
                         val areaName = uiState.selectedGroup?.name ?: "Entertainment Area"
                         val ip = uiState.credentials?.bridgeIp ?: "Not connected"
+                        val protocolLabel = when {
+                            ip == "127.0.0.1" -> "DEMO"
+                            else -> HueHttpClient.lastUsedProtocol
+                        }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -170,6 +175,28 @@ fun MainScreen(
                                     fontSize = 13.sp,
                                     color = Color(0xFFCCCCCC)
                                 )
+                                if (protocolLabel != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    val badgeColor = when (protocolLabel) {
+                                        "HTTPS" -> Color(0xFF4CAF50)
+                                        "HTTP" -> Color(0xFFFFA726)
+                                        else -> Color(0xFF90A4AE)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(badgeColor.copy(alpha = 0.15f))
+                                            .border(1.dp, badgeColor.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = protocolLabel,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = badgeColor
+                                        )
+                                    }
+                                }
                             }
                         }
 

@@ -18,6 +18,10 @@ import javax.net.ssl.X509TrustManager
 object HueHttpClient {
     private const val TAG = "HueHttpClient"
 
+    @Volatile
+    var lastUsedProtocol: String? = null
+        private set
+
     private val trustAllCerts = arrayOf<TrustManager>(
         object : X509TrustManager {
             override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
@@ -70,6 +74,7 @@ object HueHttpClient {
             conn = openConnection(urlStr, connectTimeout, readTimeout)
             conn.requestMethod = "GET"
             if (conn.responseCode == 200) {
+                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
                 BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
             } else {
                 null
@@ -111,6 +116,7 @@ object HueHttpClient {
             }
 
             if (conn.responseCode == 200) {
+                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
                 BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
             } else {
                 null
@@ -151,7 +157,12 @@ object HueHttpClient {
                 it.flush()
             }
 
-            conn.responseCode == 200
+            if (conn.responseCode == 200) {
+                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
+                true
+            } else {
+                false
+            }
         } finally {
             conn?.disconnect()
         }
