@@ -11,8 +11,8 @@ android {
     applicationId = "org.openhue.streamtv"
     minSdk = 23
     targetSdk = 34
-    versionCode = 3
-    versionName = "1.2.1"
+    versionCode = 4
+    versionName = "1.2.2"
   }
 
   buildTypes {
