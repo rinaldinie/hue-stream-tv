@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,9 +152,12 @@ fun MainScreen(
                     ) {
                         val areaName = uiState.selectedGroup?.name ?: "Entertainment Area"
                         val ip = uiState.credentials?.bridgeIp ?: "Not connected"
+                        val activeProtocol by HueHttpClient.connectionProtocol.collectAsState()
+                        val lastHttpsError by HueHttpClient.lastHttpsError.collectAsState()
                         val protocolLabel = when {
                             ip == "127.0.0.1" -> "DEMO"
-                            else -> HueHttpClient.lastUsedProtocol
+                            activeProtocol != null -> activeProtocol
+                            else -> "CONNECTING"
                         }
                         Box(
                             modifier = Modifier
@@ -162,40 +166,54 @@ fun MainScreen(
                                 .border(1.dp, Color(0xFF262D3D), RoundedCornerShape(8.dp))
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF00E5FF))
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "$areaName ($ip)",
-                                    fontSize = 13.sp,
-                                    color = Color(0xFFCCCCCC)
-                                )
-                                if (protocolLabel != null) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF00E5FF))
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "$areaName ($ip)",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFFCCCCCC)
+                                    )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     val badgeColor = when (protocolLabel) {
                                         "HTTPS" -> Color(0xFF4CAF50)
                                         "HTTP" -> Color(0xFFFFA726)
                                         else -> Color(0xFF90A4AE)
                                     }
+                                    val displayBadge = when (protocolLabel) {
+                                        "HTTPS" -> "🔒 HTTPS (TLS)"
+                                        "HTTP" -> "⚠ HTTP (Unencrypted)"
+                                        "DEMO" -> "DEMO"
+                                        else -> "..."
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(badgeColor.copy(alpha = 0.15f))
                                             .border(1.dp, badgeColor.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
-                                            text = protocolLabel,
+                                            text = displayBadge,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = badgeColor
                                         )
                                     }
+                                }
+                                if (protocolLabel == "HTTP" && !lastHttpsError.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "HTTPS failed: $lastHttpsError",
+                                        fontSize = 10.sp,
+                                        color = Color(0xFFFFA726)
+                                    )
                                 }
                             }
                         }

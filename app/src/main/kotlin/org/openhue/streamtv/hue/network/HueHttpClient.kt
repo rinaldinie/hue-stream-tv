@@ -1,6 +1,9 @@
 package org.openhue.streamtv.hue.network
 
 import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -18,9 +21,33 @@ import javax.net.ssl.X509TrustManager
 object HueHttpClient {
     private const val TAG = "HueHttpClient"
 
-    @Volatile
-    var lastUsedProtocol: String? = null
-        private set
+    private val _connectionProtocol = MutableStateFlow<String?>(null)
+    val connectionProtocol: StateFlow<String?> = _connectionProtocol.asStateFlow()
+
+    private val _lastHttpsError = MutableStateFlow<String?>(null)
+    val lastHttpsError: StateFlow<String?> = _lastHttpsError.asStateFlow()
+
+    val lastUsedProtocol: String?
+        get() = _connectionProtocol.value
+
+    fun setInitialProtocol(protocol: String?) {
+        if (_connectionProtocol.value == null && protocol != null) {
+            _connectionProtocol.value = protocol
+        }
+    }
+
+    private fun recordSuccess(urlStr: String) {
+        val isHttps = urlStr.startsWith("https://", ignoreCase = true)
+        _connectionProtocol.value = if (isHttps) "HTTPS" else "HTTP"
+        if (isHttps) {
+            _lastHttpsError.value = null
+        }
+    }
+
+    private fun recordHttpsFailure(e: Exception) {
+        val detail = "${e.javaClass.simpleName}: ${e.message ?: "unknown error"}"
+        _lastHttpsError.value = detail
+    }
 
     private val trustAllCerts = arrayOf<TrustManager>(
         object : X509TrustManager {
@@ -57,6 +84,7 @@ object HueHttpClient {
             val response = executeGet("https://$bridgeIp$cleanPath", connectTimeout, readTimeout)
             if (response != null) return response
         } catch (e: Exception) {
+            recordHttpsFailure(e)
             logD(TAG, "HTTPS GET failed for $bridgeIp$cleanPath (${e.message}), trying HTTP fallback")
         }
 
@@ -74,7 +102,7 @@ object HueHttpClient {
             conn = openConnection(urlStr, connectTimeout, readTimeout)
             conn.requestMethod = "GET"
             if (conn.responseCode == 200) {
-                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
+                recordSuccess(urlStr)
                 BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
             } else {
                 null
@@ -91,6 +119,7 @@ object HueHttpClient {
             val response = executePost("https://$bridgeIp$cleanPath", payload, connectTimeout, readTimeout)
             if (response != null) return response
         } catch (e: Exception) {
+            recordHttpsFailure(e)
             logD(TAG, "HTTPS POST failed for $bridgeIp$cleanPath (${e.message}), trying HTTP fallback")
         }
 
@@ -116,7 +145,7 @@ object HueHttpClient {
             }
 
             if (conn.responseCode == 200) {
-                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
+                recordSuccess(urlStr)
                 BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
             } else {
                 null
@@ -133,6 +162,7 @@ object HueHttpClient {
             val success = executePut("https://$bridgeIp$cleanPath", payload, connectTimeout, readTimeout)
             if (success) return true
         } catch (e: Exception) {
+            recordHttpsFailure(e)
             logD(TAG, "HTTPS PUT failed for $bridgeIp$cleanPath (${e.message}), trying HTTP fallback")
         }
 
@@ -158,7 +188,7 @@ object HueHttpClient {
             }
 
             if (conn.responseCode == 200) {
-                lastUsedProtocol = if (urlStr.startsWith("https://", ignoreCase = true)) "HTTPS" else "HTTP"
+                recordSuccess(urlStr)
                 true
             } else {
                 false

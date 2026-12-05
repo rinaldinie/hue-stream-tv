@@ -279,7 +279,7 @@ private fun DiscoveryContent(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     val protoColor = if (bridge.supportsHttps) Color(0xFF4CAF50) else Color(0xFFFFA726)
-                                    val protoLabel = if (bridge.supportsHttps) "HTTPS" else "HTTP"
+                                    val protoLabel = if (bridge.supportsHttps) "🔒 HTTPS (TLS)" else "⚠ HTTP"
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
@@ -378,6 +378,15 @@ private fun PairingContent(
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             lineHeight = 18.sp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        val pairProtoColor = if (bridge.supportsHttps) Color(0xFF4CAF50) else Color(0xFFFFA726)
+        val pairProtoText = if (bridge.supportsHttps) "Protocol: 🔒 HTTPS (TLS)" else "Protocol: ⚠ HTTP (Unencrypted fallback)"
+        Text(
+            text = pairProtoText,
+            color = pairProtoColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(28.dp))

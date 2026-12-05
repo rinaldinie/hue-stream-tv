@@ -20,16 +20,18 @@ class HueRepository(private val context: Context) {
         val id = prefs.getString("bridge_id", "") ?: ""
         val user = prefs.getString("bridge_username", null) ?: return null
         val clientKey = prefs.getString("bridge_client_key", null) ?: return null
+        HueHttpClient.setInitialProtocol(prefs.getString("connection_protocol", null))
         return HueCredentials(bridgeIp = ip, bridgeId = id, username = user, clientKey = clientKey)
     }
 
     fun saveCredentials(creds: HueCredentials) {
-        prefs.edit()
+        val editor = prefs.edit()
             .putString("bridge_ip", creds.bridgeIp)
             .putString("bridge_id", creds.bridgeId)
             .putString("bridge_username", creds.username)
             .putString("bridge_client_key", creds.clientKey)
-            .apply()
+        HueHttpClient.lastUsedProtocol?.let { editor.putString("connection_protocol", it) }
+        editor.apply()
     }
 
     fun clearCredentials() {
@@ -39,6 +41,7 @@ class HueRepository(private val context: Context) {
             .remove("bridge_username")
             .remove("bridge_client_key")
             .remove("selected_group_id")
+            .remove("connection_protocol")
             .apply()
     }
 
