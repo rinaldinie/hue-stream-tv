@@ -2,7 +2,7 @@
 <resources>
 
     <style name="Theme.HueStreamTV" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D0F14</item>
+        <item name="android:windowBackground">@drawable/launch_screen</item>
         <item name="android:colorBackground">#0D0F14</item>
         <item name="android:statusBarColor">#0D0F14</item>
         <item name="android:navigationBarColor">#0D0F14</item>
